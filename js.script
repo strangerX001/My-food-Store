@@ -1,0 +1,337 @@
+// ===== 1. MOBILE MENU TOGGLE =====
+const checkBox = document.getElementById('check');
+const navLinks = document.querySelectorAll('nav ul li a');
+
+navLinks.forEach(link => {
+    link.addEventListener('click', () => {
+        checkBox.checked = false;
+    });
+});
+
+// ===== 2. SMOOTH SCROLLING =====
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+            targetElement.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+    });
+});
+
+// ===== 3. MENU FILTERING BY CATEGORY =====
+let selectedCategory = 'All';
+const categoryButtons = document.querySelectorAll('.category li');
+const allMenuItems = document.querySelectorAll('.menu-item');
+
+categoryButtons.forEach(button => {
+    button.addEventListener('click', function () {
+        categoryButtons.forEach(btn => btn.classList.remove('active'));
+        this.classList.add('active');
+        selectedCategory = this.textContent.trim();
+        filterMenuItems();
+    });
+});
+
+function filterMenuItems() {
+    allMenuItems.forEach(item => {
+        if (selectedCategory === 'All') {
+            item.style.display = 'block';
+            item.style.animation = 'fadeIn 0.5s ease-in';
+        } else {
+            const itemTitle = item.querySelector('.title').textContent.toLowerCase();
+            if (itemTitle.includes(selectedCategory.toLowerCase())) {
+                item.style.display = 'block';
+                item.style.animation = 'fadeIn 0.5s ease-in';
+            } else {
+                item.style.display = 'none';
+            }
+        }
+    });
+}
+
+// ===== 4. SHOPPING CART FUNCTIONALITY =====
+let cart = JSON.parse(localStorage.getItem('foodCart')) || [];
+
+function addToCart(itemName, price) {
+    const existingItem = cart.find(item => item.name === itemName);
+    
+    if (existingItem) {
+        existingItem.quantity++;
+    } else {
+        cart.push({
+            name: itemName,
+            price: parseFloat(price.replace('₹', '')),
+            quantity: 1
+        });
+    }
+    
+    saveCart();
+    showCartNotification(`${itemName} added to cart!`);
+    updateCartCount();
+}
+
+function removeFromCart(itemName) {
+    cart = cart.filter(item => item.name !== itemName);
+    saveCart();
+    updateCartCount();
+}
+
+function saveCart() {
+    localStorage.setItem('foodCart', JSON.stringify(cart));
+}
+
+function getCartTotal() {
+    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+}
+
+function updateCartCount() {
+    const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
+    const cartBadge = document.getElementById('cart-count');
+    if (cartBadge) {
+        cartBadge.textContent = cartCount;
+    }
+}
+
+function showCartNotification(message) {
+    const notification = document.createElement('div');
+    notification.textContent = message;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background-color: #27ae60;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 5px;
+        z-index: 9999;
+        animation: slideIn 0.3s ease-in;
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => notification.remove(), 300);
+    }, 2000);
+}
+
+// Add event listeners to order buttons
+document.querySelectorAll('.btn-menu').forEach(button => {
+    button.addEventListener('click', function (e) {
+        e.preventDefault();
+        const menuItem = this.closest('.menu-item');
+        const itemName = menuItem.querySelector('.title').textContent;
+        const itemPrice = menuItem.querySelector('.price').textContent;
+        addToCart(itemName, itemPrice);
+    });
+});
+
+// ===== 5. SEARCH FUNCTIONALITY =====
+function createSearchBox() {
+    const searchContainer = document.createElement('div');
+    searchContainer.style.cssText = `
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1000;
+        opacity: 1;
+        transition: opacity 0.3s ease;
+    `;
+    searchContainer.id = 'search-container';
+    searchContainer.innerHTML = `
+        <input type="text" id="search-input" placeholder="Search menu..." style="
+            padding: 10px 15px;
+            border: 2px solid #ff6b6b;
+            border-radius: 8px;
+            width: 250px;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);
+            transition: all 0.3s ease;
+        ">
+    `;
+    document.body.appendChild(searchContainer);
+    
+    // Show/hide search box based on scroll position
+    window.addEventListener('scroll', function() {
+        const searchBox = document.getElementById('search-container');
+        if (window.pageYOffset < 100) {
+            searchBox.style.opacity = '1';
+            searchBox.style.pointerEvents = 'auto';
+        } else {
+            searchBox.style.opacity = '0';
+            searchBox.style.pointerEvents = 'none';
+        }
+    });
+    
+    document.getElementById('search-input').addEventListener('input', function () {
+        const searchTerm = this.value.toLowerCase();
+        allMenuItems.forEach(item => {
+            const itemTitle = item.querySelector('.title').textContent.toLowerCase();
+            if (itemTitle.includes(searchTerm)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+}
+
+// ===== 6. FORM VALIDATION =====
+function validateForm(formData) {
+    const errors = [];
+    
+    if (!formData.name || formData.name.trim() === '') {
+        errors.push('Name is required');
+    }
+    
+    if (!formData.email || !formData.email.includes('@')) {
+        errors.push('Valid email is required');
+    }
+    
+    if (!formData.message || formData.message.trim() === '') {
+        errors.push('Message is required');
+    }
+    
+    return errors;
+}
+
+function handleFormSubmit(e) {
+    if (e) e.preventDefault();
+    const form = e ? e.target : null;
+    if (!form) return;
+    
+    const formData = {
+        name: form.name?.value || '',
+        email: form.email?.value || '',
+        message: form.message?.value || ''
+    };
+    
+    const errors = validateForm(formData);
+    
+    if (errors.length > 0) {
+        alert('Please fix the following errors:\n' + errors.join('\n'));
+        return false;
+    }
+    
+    alert('Thank you! Your message has been sent successfully.');
+    form.reset();
+    return false;
+}
+
+// ===== 7. DARK MODE TOGGLE =====
+// Removed - Dark mode toggle functionality removed per user request
+
+// ===== 8. LAZY LOADING IMAGES =====
+function lazyLoadImages() {
+    const images = document.querySelectorAll('img[data-src]');
+    const imageObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                img.src = img.dataset.src;
+                img.removeAttribute('data-src');
+                observer.unobserve(img);
+            }
+        });
+    });
+    
+    images.forEach(img => imageObserver.observe(img));
+}
+
+// ===== 9. SCROLL ANIMATIONS =====
+function addScrollAnimations() {
+    const elements = document.querySelectorAll('.meal, .menu-item, .box');
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animation = 'fadeInUp 0.6s ease-out forwards';
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    
+    elements.forEach(el => observer.observe(el));
+}
+
+// Add animation keyframes to document
+function addAnimationKeyframes() {
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+// ===== 10. CATEGORY FILTERING ENHANCEMENTS =====
+function enhanceFiltering() {
+    const categoryButtons = document.querySelectorAll('.category li');
+    categoryButtons.forEach(button => {
+        button.style.cursor = 'pointer';
+        button.style.transition = 'all 0.3s ease';
+        
+        button.addEventListener('mouseenter', function () {
+            if (!this.classList.contains('active')) {
+                this.style.transform = 'scale(1.05)';
+            }
+        });
+        
+        button.addEventListener('mouseleave', function () {
+            if (!this.classList.contains('active')) {
+                this.style.transform = 'scale(1)';
+            }
+        });
+    });
+}
+
+// ===== INITIALIZE ALL FUNCTIONALITY ON PAGE LOAD =====
+document.addEventListener('DOMContentLoaded', function () {
+    addAnimationKeyframes();
+    createSearchBox();
+    addScrollAnimations();
+    enhanceFiltering();
+    updateCartCount();
+    
+    console.log('✅ All functionality initialized!');
+});
